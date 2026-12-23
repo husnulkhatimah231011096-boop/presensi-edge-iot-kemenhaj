@@ -1,10 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Filter, RotateCcw, ScrollText } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  Filter,
+  Loader2,
+  RotateCcw,
+  ScrollText,
+  X,
+} from 'lucide-react';
 import { getAuditLogs } from '../api/client';
 import Badge from '../components/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../components/Feedback';
 import Pagination from '../components/Pagination';
 import { formatDateTime } from '../utils/format';
+import { ambilSemuaData, buatKontenCsv, namaFileCsv, unduhCsv } from '../utils/csv';
 
 const FILTER_KOSONG = {
   start_date: '',
@@ -25,6 +35,8 @@ export default function AuditLogs() {
   const [data, setData] = useState({ data: [], total: 0, limit: 10, offset: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [mengekspor, setMengekspor] = useState(false);
+  const [notifikasi, setNotifikasi] = useState(null);
 
   const limit = 10;
 
@@ -67,19 +79,120 @@ export default function AuditLogs() {
     setReloadKey((k) => k + 1);
   }
 
+  useEffect(() => {
+    if (!notifikasi) return undefined;
+    const timer = setTimeout(() => setNotifikasi(null), 6000);
+    return () => clearTimeout(timer);
+  }, [notifikasi]);
+
+  async function handleEkspor() {
+    if (mengekspor) return;
+    setMengekspor(true);
+    setNotifikasi(null);
+
+    try {
+      const semuaData = await ambilSemuaData(getAuditLogs, applied);
+      if (semuaData.length === 0) {
+        setNotifikasi({ tipe: 'error', pesan: 'Tidak ada data log audit untuk diekspor.' });
+        return;
+      }
+
+      const kolom = [
+        'Waktu Audit',
+        'Event ID',
+        'ID Pegawai',
+        'Nama Pegawai',
+        'Admin/Petugas',
+        'Aksi',
+        'Tipe Presensi',
+        'Waktu Perangkat',
+        'Alasan',
+      ];
+      const baris = semuaData.map((log) => [
+        log.created_at || '',
+        log.event_id || '',
+        log.employee_id || '',
+        log.full_name || '',
+        log.admin_name || '',
+        log.action_type || '',
+        log.attendance_type || '',
+        log.device_timestamp || '',
+        log.reason || '',
+      ]);
+
+      unduhCsv(namaFileCsv('log-audit-kemenhaj'), buatKontenCsv(kolom, baris));
+      setNotifikasi({
+        tipe: 'sukses',
+        pesan: `Berhasil mengekspor ${semuaData.length} data log audit ke CSV.`,
+      });
+    } catch (err) {
+      setNotifikasi({
+        tipe: 'error',
+        pesan: err.message || 'Gagal mengekspor data log audit',
+      });
+    } finally {
+      setMengekspor(false);
+    }
+  }
+
   const daftar = data.data || [];
+  const tidakAdaDataEkspor = loading || (data.total || 0) === 0;
 
   return (
     <div className="space-y-5">
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#B8973A]">
-          Jejak Audit
-        </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#1A1A1A]">Log Audit</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Riwayat penggunaan ADMIN_OVERRIDE beserta admin/petugas, alasan, dan waktu pencatatan
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#B8973A]">
+            Jejak Audit
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#1A1A1A]">Log Audit</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Riwayat penggunaan ADMIN_OVERRIDE beserta admin/petugas, alasan, dan waktu pencatatan
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleEkspor}
+          disabled={tidakAdaDataEkspor || mengekspor}
+          title={tidakAdaDataEkspor ? 'Tidak ada data untuk diekspor' : 'Ekspor data sesuai filter aktif'}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#B8973A] to-[#D4B45F] px-4 py-2.5 text-sm font-bold text-[#1A1A1A] shadow-sm shadow-[#B8973A]/25 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+        >
+          {mengekspor ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Download className="h-4 w-4" />
+          )}
+          {mengekspor ? 'Mengekspor...' : 'Ekspor CSV'}
+        </button>
       </div>
+
+      {notifikasi && (
+        <div
+          role="status"
+          className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm shadow-sm ${
+            notifikasi.tipe === 'sukses'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              : 'border-red-200 bg-red-50 text-red-800'
+          }`}
+        >
+          <div className="flex items-start gap-2">
+            {notifikasi.tipe === 'sukses' ? (
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            ) : (
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+            )}
+            <p className="font-medium">{notifikasi.pesan}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setNotifikasi(null)}
+            aria-label="Tutup notifikasi"
+            className="rounded-md p-0.5 transition hover:bg-black/5"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       <form
         onSubmit={terapkanFilter}
