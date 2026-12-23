@@ -5,7 +5,7 @@ const { parsePagination } = require('../utils/pagination');
 
 const router = express.Router();
 
-// GET /api/audit-logs
+// GET /api/audit-logs (alias: GET /api/audit)
 router.get('/', async (req, res, next) => {
   try {
     const { event_id, employee_id, action_type, start_date, end_date, search } = req.query;
@@ -60,8 +60,10 @@ router.get('/', async (req, res, next) => {
 
     if (search) {
       const pola = `%${String(search).trim()}%`;
-      where.push('(al.reason LIKE ? OR e.full_name LIKE ? OR al.employee_id LIKE ?)');
-      params.push(pola, pola, pola);
+      where.push(
+        '(al.reason LIKE ? OR e.full_name LIKE ? OR al.employee_id LIKE ? OR al.admin_name LIKE ?)'
+      );
+      params.push(pola, pola, pola, pola);
     }
 
     const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
@@ -83,6 +85,7 @@ router.get('/', async (req, res, next) => {
          e.employment_status,
          al.action_type,
          al.reason,
+         al.admin_name,
          al.created_at,
          a.attendance_type,
          a.device_timestamp

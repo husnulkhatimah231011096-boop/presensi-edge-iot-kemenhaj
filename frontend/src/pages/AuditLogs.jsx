@@ -77,7 +77,7 @@ export default function AuditLogs() {
         </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#1A1A1A]">Log Audit</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Riwayat penggunaan ADMIN_OVERRIDE beserta alasan dan waktu pencatatan
+          Riwayat penggunaan ADMIN_OVERRIDE beserta admin/petugas, alasan, dan waktu pencatatan
         </p>
       </div>
 
@@ -133,7 +133,7 @@ export default function AuditLogs() {
               type="text"
               value={form.search}
               onChange={(e) => ubahField('search', e.target.value)}
-              placeholder="Alasan, nama, atau ID pegawai"
+              placeholder="Alasan, pegawai, petugas, atau ID"
               className={INPUT_CLASS}
             />
           </div>
@@ -176,6 +176,7 @@ export default function AuditLogs() {
                   <th className="px-4 py-3 font-bold">Waktu Audit</th>
                   <th className="px-4 py-3 font-bold">Event ID</th>
                   <th className="px-4 py-3 font-bold">Pegawai</th>
+                  <th className="px-4 py-3 font-bold">Admin / Petugas</th>
                   <th className="px-4 py-3 font-bold">Aksi</th>
                   <th className="px-4 py-3 font-bold">Tipe Presensi</th>
                   <th className="px-4 py-3 font-bold">Waktu Perangkat</th>
@@ -194,6 +195,11 @@ export default function AuditLogs() {
                     <td className="px-4 py-3">
                       <p className="font-semibold text-[#1A1A1A]">{log.full_name}</p>
                       <p className="text-xs text-slate-500">{log.employee_id}</p>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className="font-medium text-[#1A1A1A]">
+                        {log.admin_name || 'Admin Kemenhaj'}
+                      </span>
                     </td>
                     <td className="px-4 py-3">
                       <Badge tone="admin">{log.action_type}</Badge>

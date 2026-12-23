@@ -54,6 +54,7 @@ function validateAttendancePayload(body) {
   }
 
   let reason = null;
+  let adminName = null;
   if (authMethod === 'ADMIN_OVERRIDE') {
     reason = typeof body.reason === 'string' ? body.reason.trim() : '';
     if (!reason) {
@@ -61,6 +62,24 @@ function validateAttendancePayload(body) {
         field: 'reason',
         message: 'reason wajib diisi untuk auth_method ADMIN_OVERRIDE',
       });
+    }
+
+    if (body.admin_name !== undefined && body.admin_name !== null) {
+      if (typeof body.admin_name !== 'string') {
+        errors.push({ field: 'admin_name', message: 'admin_name harus berupa teks' });
+      } else {
+        const namaAdmin = body.admin_name.trim();
+        if (namaAdmin.length > 100) {
+          errors.push({ field: 'admin_name', message: 'admin_name maksimal 100 karakter' });
+        } else if (namaAdmin) {
+          adminName = namaAdmin;
+        }
+      }
+    }
+
+    // Default untuk transaksi override yang dikirim perangkat ESP32 tanpa nama petugas
+    if (!adminName && !errors.some((e) => e.field === 'admin_name')) {
+      adminName = 'Admin Perangkat (ESP32)';
     }
   }
 
@@ -78,6 +97,7 @@ function validateAttendancePayload(body) {
       auth_method: authMethod,
       device_timestamp: deviceTimestamp,
       reason,
+      admin_name: adminName,
     },
   };
 }

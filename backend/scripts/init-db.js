@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
 const dotenv = require('dotenv');
+const { jalankanMigrasi } = require('../src/utils/migrations');
 
 // Muat konfigurasi .env dari root repositori, lalu opsional dari backend/.env
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
@@ -54,6 +55,13 @@ async function jalankan() {
   try {
     await connection.query(schemaSql);
     console.log(`Skema database '${dbName}' berhasil dibuat.`);
+
+    const kolomDitambahkan = await jalankanMigrasi(connection, dbName);
+    console.log(
+      kolomDitambahkan
+        ? "Migrasi selesai: kolom 'admin_name' ditambahkan pada tabel audit_logs."
+        : "Migrasi selesai: skema audit_logs sudah mutakhir."
+    );
   } finally {
     await connection.end();
   }

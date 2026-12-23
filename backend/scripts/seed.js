@@ -1,4 +1,5 @@
 const pool = require('../src/db');
+const { jalankanMigrasi } = require('../src/utils/migrations');
 
 // Data dummy pegawai ASN dan Non-ASN
 const dataPegawai = [
@@ -15,7 +16,7 @@ const dataPegawai = [
 ];
 
 // Pola transaksi presensi tersebar pada 7 hari terakhir (offset 0 = hari ini)
-// Format: [hariLalu, jam, menit, employee_id, tipe, metode, alasanOverride?]
+// Format: [hariLalu, jam, menit, employee_id, tipe, metode, alasanOverride?, adminName?]
 const polaTransaksi = [
   [0, 7, 42, 'EMP-001', 'MASUK', 'FINGERPRINT'],
   [0, 7, 55, 'EMP-002', 'MASUK', 'FINGERPRINT'],
@@ -27,6 +28,7 @@ const polaTransaksi = [
     'MASUK',
     'ADMIN_OVERRIDE',
     'Sensor sidik jari basah, presensi dicatat manual oleh admin',
+    'Husnul Khatimah',
   ],
   [0, 16, 3, 'EMP-001', 'PULANG', 'FINGERPRINT'],
   [
@@ -37,6 +39,7 @@ const polaTransaksi = [
     'PULANG',
     'ADMIN_OVERRIDE',
     'Pegawai lupa melakukan scan pulang, dikonfirmasi admin',
+    'Admin Kemenhaj',
   ],
   [1, 7, 48, 'EMP-004', 'MASUK', 'FINGERPRINT'],
   [1, 8, 1, 'EMP-005', 'MASUK', 'FINGERPRINT'],
@@ -53,6 +56,7 @@ const polaTransaksi = [
     'MASUK',
     'ADMIN_OVERRIDE',
     'Template sidik jari belum terdaftar, validasi dilakukan admin',
+    'Admin Perangkat (ESP32)',
   ],
   [3, 16, 8, 'EMP-009', 'PULANG', 'FINGERPRINT'],
   [3, 16, 18, 'EMP-007', 'PULANG', 'FINGERPRINT'],
@@ -65,6 +69,7 @@ const polaTransaksi = [
     'PULANG',
     'ADMIN_OVERRIDE',
     'Perangkat terminal restart saat jam pulang, dicatat melalui override admin',
+    'Husnul Khatimah',
   ],
   [5, 7, 46, 'EMP-003', 'MASUK', 'FINGERPRINT'],
   [5, 16, 14, 'EMP-003', 'PULANG', 'FINGERPRINT'],
@@ -80,25 +85,30 @@ function formatWaktu(date) {
 }
 
 function buatTransaksiSeed() {
-  return polaTransaksi.map(([hariLalu, jam, menit, employeeId, tipe, metode, alasan], indeks) => {
-    const waktu = new Date();
-    waktu.setDate(waktu.getDate() - hariLalu);
-    waktu.setHours(jam, menit, 0, 0);
-    const timestamp = formatWaktu(waktu);
+  return polaTransaksi.map(
+    ([hariLalu, jam, menit, employeeId, tipe, metode, alasan, namaAdmin], indeks) => {
+      const waktu = new Date();
+      waktu.setDate(waktu.getDate() - hariLalu);
+      waktu.setHours(jam, menit, 0, 0);
+      const timestamp = formatWaktu(waktu);
 
-    return {
-      event_id: `SEED-EVT-${String(indeks + 1).padStart(2, '0')}`,
-      employee_id: employeeId,
-      attendance_type: tipe,
-      auth_method: metode,
-      device_timestamp: timestamp,
-      server_received_at: timestamp,
-      reason: alasan || null,
-    };
-  });
+      return {
+        event_id: `SEED-EVT-${String(indeks + 1).padStart(2, '0')}`,
+        employee_id: employeeId,
+        attendance_type: tipe,
+        auth_method: metode,
+        device_timestamp: timestamp,
+        server_received_at: timestamp,
+        reason: alasan || null,
+        admin_name: namaAdmin || (metode === 'ADMIN_OVERRIDE' ? 'Admin Perangkat (ESP32)' : null),
+      };
+    }
+  );
 }
 
 async function jalankan() {
+  await jalankanMigrasi(pool, process.env.DB_NAME);
+
   const sqlPegawai = `
     INSERT INTO employees (employee_id, template_id, full_name, employment_status, is_active)
     VALUES ?
@@ -142,11 +152,18 @@ async function jalankan() {
 
   const barisAudit = transaksiSeed
     .filter((t) => t.auth_method === 'ADMIN_OVERRIDE')
-    .map((t) => [t.event_id, t.employee_id, 'ADMIN_OVERRIDE', t.reason, t.server_received_at]);
+    .map((t) => [
+      t.event_id,
+      t.employee_id,
+      'ADMIN_OVERRIDE',
+      t.reason,
+      t.admin_name,
+      t.server_received_at,
+    ]);
 
   if (barisAudit.length > 0) {
     await pool.query(
-      `INSERT INTO audit_logs (event_id, employee_id, action_type, reason, created_at)
+      `INSERT INTO audit_logs (event_id, employee_id, action_type, reason, admin_name, created_at)
        VALUES ?`,
       [barisAudit]
     );

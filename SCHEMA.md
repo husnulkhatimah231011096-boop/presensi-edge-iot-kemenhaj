@@ -26,6 +26,7 @@ CREATE TABLE audit_logs (
     employee_id VARCHAR(50) NOT NULL,
     action_type VARCHAR(50) NOT NULL DEFAULT 'ADMIN_OVERRIDE',
     reason TEXT NOT NULL,
+    admin_name VARCHAR(100) NULL DEFAULT 'Admin Kemenhaj',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (event_id) REFERENCES attendance_logs(event_id),
     FOREIGN KEY (employee_id) REFERENCES employees(employee_id)

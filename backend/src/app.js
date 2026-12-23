@@ -17,6 +17,8 @@ app.get('/api/health', (req, res) => {
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/employees', employeesRoutes);
 app.use('/api/audit-logs', auditLogsRoutes);
+// Alias agar endpoint GET /api/audit juga tersedia
+app.use('/api/audit', auditLogsRoutes);
 
 // Penanganan rute tidak ditemukan
 app.use((req, res) => {

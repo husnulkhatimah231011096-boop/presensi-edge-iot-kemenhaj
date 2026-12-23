@@ -45,9 +45,9 @@ router.post('/sync', async (req, res, next) => {
 
     if (value.auth_method === 'ADMIN_OVERRIDE') {
       await connection.execute(
-        `INSERT INTO audit_logs (event_id, employee_id, action_type, reason)
-         VALUES (?, ?, 'ADMIN_OVERRIDE', ?)`,
-        [value.event_id, value.employee_id, value.reason]
+        `INSERT INTO audit_logs (event_id, employee_id, action_type, reason, admin_name)
+         VALUES (?, ?, 'ADMIN_OVERRIDE', ?, ?)`,
+        [value.event_id, value.employee_id, value.reason, value.admin_name]
       );
     }
 
