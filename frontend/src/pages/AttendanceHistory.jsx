@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Filter, History, RotateCcw } from 'lucide-react';
 import { getAttendance } from '../api/client';
 import Badge from '../components/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../components/Feedback';
@@ -13,6 +14,9 @@ const FILTER_KOSONG = {
   attendance_type: '',
   search: '',
 };
+
+const INPUT_CLASS =
+  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#1A1A1A] outline-none transition focus:border-[#B8973A] focus:ring-2 focus:ring-[#B8973A]/20';
 
 export default function AttendanceHistory() {
   const [form, setForm] = useState(FILTER_KOSONG);
@@ -70,15 +74,18 @@ export default function AttendanceHistory() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Riwayat Presensi</h1>
-        <p className="text-sm text-slate-500">
+        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#B8973A]">
+          Monitoring Kehadiran
+        </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#1A1A1A]">Riwayat Presensi</h1>
+        <p className="mt-1 text-sm text-slate-500">
           Daftar transaksi presensi MASUK dan PULANG yang tersinkron dari terminal ESP32
         </p>
       </div>
 
       <form
         onSubmit={terapkanFilter}
-        className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <div>
@@ -90,7 +97,7 @@ export default function AttendanceHistory() {
               type="date"
               value={form.start_date}
               onChange={(e) => ubahField('start_date', e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
@@ -102,7 +109,7 @@ export default function AttendanceHistory() {
               type="date"
               value={form.end_date}
               onChange={(e) => ubahField('end_date', e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
@@ -116,7 +123,7 @@ export default function AttendanceHistory() {
               id="employment_status"
               value={form.employment_status}
               onChange={(e) => ubahField('employment_status', e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className={INPUT_CLASS}
             >
               <option value="">Semua Status</option>
               <option value="ASN">ASN</option>
@@ -131,7 +138,7 @@ export default function AttendanceHistory() {
               id="auth_method"
               value={form.auth_method}
               onChange={(e) => ubahField('auth_method', e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className={INPUT_CLASS}
             >
               <option value="">Semua Metode</option>
               <option value="FINGERPRINT">FINGERPRINT</option>
@@ -149,7 +156,7 @@ export default function AttendanceHistory() {
               id="attendance_type"
               value={form.attendance_type}
               onChange={(e) => ubahField('attendance_type', e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className={INPUT_CLASS}
             >
               <option value="">Semua Tipe</option>
               <option value="MASUK">MASUK</option>
@@ -166,22 +173,24 @@ export default function AttendanceHistory() {
               value={form.search}
               onChange={(e) => ubahField('search', e.target.value)}
               placeholder="Nama atau ID pegawai"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className={INPUT_CLASS}
             />
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <button
             type="submit"
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#1A1A1A] px-4 py-2 text-sm font-semibold text-white ring-1 ring-[#B8973A]/30 transition hover:bg-[#2E2E2E]"
           >
+            <Filter className="h-4 w-4 text-[#D8BE7A]" />
             Terapkan Filter
           </button>
           <button
             type="button"
             onClick={resetFilter}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-[#B8973A]/40 hover:bg-[#B8973A]/5"
           >
+            <RotateCcw className="h-4 w-4 text-[#B8973A]" />
             Reset
           </button>
         </div>
@@ -192,30 +201,34 @@ export default function AttendanceHistory() {
       ) : error ? (
         <ErrorState message={error} onRetry={() => setReloadKey((k) => k + 1)} />
       ) : daftar.length === 0 ? (
-        <EmptyState message="Tidak ada data presensi yang sesuai dengan filter." />
+        <EmptyState
+          icon={History}
+          message="Tidak ada data presensi yang sesuai dengan filter."
+          description="Ubah atau reset filter untuk melihat transaksi presensi lainnya."
+        />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <thead className="bg-[#F8F9FA] text-[11px] uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Waktu Perangkat</th>
-                  <th className="px-4 py-3 font-semibold">Pegawai</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold">Tipe</th>
-                  <th className="px-4 py-3 font-semibold">Metode</th>
-                  <th className="px-4 py-3 font-semibold">Diterima Server</th>
-                  <th className="px-4 py-3 font-semibold">Sinkronisasi</th>
+                  <th className="px-4 py-3 font-bold">Waktu Perangkat</th>
+                  <th className="px-4 py-3 font-bold">Pegawai</th>
+                  <th className="px-4 py-3 font-bold">Status</th>
+                  <th className="px-4 py-3 font-bold">Tipe</th>
+                  <th className="px-4 py-3 font-bold">Metode</th>
+                  <th className="px-4 py-3 font-bold">Diterima Server</th>
+                  <th className="px-4 py-3 font-bold">Sinkronisasi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {daftar.map((log) => (
-                  <tr key={log.event_id} className="hover:bg-slate-50/60">
+                  <tr key={log.event_id} className="transition hover:bg-[#B8973A]/5">
                     <td className="whitespace-nowrap px-4 py-3 text-slate-600">
                       {formatDateTime(log.device_timestamp)}
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-medium text-slate-900">{log.full_name}</p>
+                      <p className="font-semibold text-[#1A1A1A]">{log.full_name}</p>
                       <p className="text-xs text-slate-500">{log.employee_id}</p>
                     </td>
                     <td className="px-4 py-3">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Filter, Pencil, Power, PowerOff, RotateCcw, UserPlus, Users } from 'lucide-react';
 import { getEmployees, updateEmployee } from '../api/client';
 import Badge from '../components/Badge';
 import EmployeeModal from '../components/EmployeeModal';
@@ -11,6 +12,9 @@ const FILTER_KOSONG = {
   is_active: '',
   search: '',
 };
+
+const INPUT_CLASS =
+  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#1A1A1A] outline-none transition focus:border-[#B8973A] focus:ring-2 focus:ring-[#B8973A]/20';
 
 export default function Employees() {
   const [form, setForm] = useState(FILTER_KOSONG);
@@ -91,25 +95,31 @@ export default function Employees() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Manajemen Pegawai</h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#B8973A]">
+            Data Kepegawaian
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#1A1A1A]">
+            Manajemen Pegawai
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
             Kelola data pegawai ASN dan Non-ASN serta pemetaan template sidik jari AS608
           </p>
         </div>
         <button
           type="button"
           onClick={() => setModal({ open: true, employee: null })}
-          className="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#B8973A] to-[#D4B45F] px-4 py-2.5 text-sm font-bold text-[#1A1A1A] shadow-sm shadow-[#B8973A]/25 transition hover:brightness-105"
         >
+          <UserPlus className="h-4 w-4" />
           Tambah Pegawai
         </button>
       </div>
 
       <form
         onSubmit={terapkanFilter}
-        className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">
@@ -122,7 +132,7 @@ export default function Employees() {
               value={form.search}
               onChange={(e) => ubahField('search', e.target.value)}
               placeholder="Nama atau ID pegawai"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
@@ -136,7 +146,7 @@ export default function Employees() {
               id="employment_status"
               value={form.employment_status}
               onChange={(e) => ubahField('employment_status', e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className={INPUT_CLASS}
             >
               <option value="">Semua Status</option>
               <option value="ASN">ASN</option>
@@ -151,7 +161,7 @@ export default function Employees() {
               id="is_active"
               value={form.is_active}
               onChange={(e) => ubahField('is_active', e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+              className={INPUT_CLASS}
             >
               <option value="">Semua</option>
               <option value="true">Aktif</option>
@@ -162,22 +172,24 @@ export default function Employees() {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <button
             type="submit"
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#1A1A1A] px-4 py-2 text-sm font-semibold text-white ring-1 ring-[#B8973A]/30 transition hover:bg-[#2E2E2E]"
           >
+            <Filter className="h-4 w-4 text-[#D8BE7A]" />
             Terapkan Filter
           </button>
           <button
             type="button"
             onClick={resetFilter}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-[#B8973A]/40 hover:bg-[#B8973A]/5"
           >
+            <RotateCcw className="h-4 w-4 text-[#B8973A]" />
             Reset
           </button>
         </div>
       </form>
 
       {actionError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
           {actionError}
         </div>
       )}
@@ -187,39 +199,43 @@ export default function Employees() {
       ) : error ? (
         <ErrorState message={error} onRetry={() => setReloadKey((k) => k + 1)} />
       ) : daftar.length === 0 ? (
-        <EmptyState message="Tidak ada data pegawai yang sesuai dengan filter." />
+        <EmptyState
+          icon={Users}
+          message="Tidak ada data pegawai yang sesuai dengan filter."
+          description="Ubah filter atau tambahkan pegawai baru untuk mulai mengelola data."
+        />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <thead className="bg-[#F8F9FA] text-[11px] uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">ID Pegawai</th>
-                  <th className="px-4 py-3 font-semibold">Nama Lengkap</th>
-                  <th className="px-4 py-3 font-semibold">Status Kepegawaian</th>
-                  <th className="px-4 py-3 font-semibold">Template ID</th>
-                  <th className="px-4 py-3 font-semibold">Status Aktif</th>
-                  <th className="px-4 py-3 font-semibold">Terdaftar</th>
-                  <th className="px-4 py-3 font-semibold">Aksi</th>
+                  <th className="px-4 py-3 font-bold">ID Pegawai</th>
+                  <th className="whitespace-nowrap px-4 py-3 font-bold">Nama Lengkap</th>
+                  <th className="px-4 py-3 font-bold">Status Kepegawaian</th>
+                  <th className="px-4 py-3 font-bold">Template ID</th>
+                  <th className="px-4 py-3 font-bold">Status Aktif</th>
+                  <th className="px-4 py-3 font-bold">Terdaftar</th>
+                  <th className="px-4 py-3 font-bold">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {daftar.map((pegawai) => {
                   const aktif = Boolean(pegawai.is_active);
                   return (
-                    <tr key={pegawai.employee_id} className="hover:bg-slate-50/60">
-                      <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">
+                    <tr key={pegawai.employee_id} className="transition hover:bg-[#B8973A]/5">
+                      <td className="whitespace-nowrap px-4 py-3 font-semibold text-[#1A1A1A]">
                         {pegawai.employee_id}
                       </td>
-                      <td className="px-4 py-3 text-slate-800">{pegawai.full_name}</td>
+                      <td className="whitespace-nowrap px-4 py-3 font-medium text-[#1A1A1A]">
+                        {pegawai.full_name}
+                      </td>
                       <td className="px-4 py-3">
                         <Badge tone={pegawai.employment_status === 'ASN' ? 'asn' : 'nonAsn'}>
                           {pegawai.employment_status === 'ASN' ? 'ASN' : 'Non-ASN'}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3 text-slate-600">
-                        {pegawai.template_id ?? '-'}
-                      </td>
+                      <td className="px-4 py-3 text-slate-600">{pegawai.template_id ?? '-'}</td>
                       <td className="px-4 py-3">
                         <Badge tone={aktif ? 'active' : 'inactive'}>
                           {aktif ? 'Aktif' : 'Nonaktif'}
@@ -233,20 +249,26 @@ export default function Employees() {
                           <button
                             type="button"
                             onClick={() => setModal({ open: true, employee: pegawai })}
-                            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-[#B8973A]/40 hover:bg-[#B8973A]/5"
                           >
+                            <Pencil className="h-3.5 w-3.5" />
                             Ubah
                           </button>
                           <button
                             type="button"
                             onClick={() => toggleAktif(pegawai)}
                             disabled={memprosesId === pegawai.employee_id}
-                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
+                            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
                               aktif
                                 ? 'border border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
                                 : 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
                             }`}
                           >
+                            {aktif ? (
+                              <PowerOff className="h-3.5 w-3.5" />
+                            ) : (
+                              <Power className="h-3.5 w-3.5" />
+                            )}
                             {memprosesId === pegawai.employee_id
                               ? 'Memproses...'
                               : aktif

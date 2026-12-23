@@ -43,6 +43,10 @@ async function request(path, options = {}) {
   return payload;
 }
 
+export function getHealth() {
+  return request('/health');
+}
+
 export function getAttendance(params) {
   return request(`/attendance${buildQuery(params)}`);
 }
