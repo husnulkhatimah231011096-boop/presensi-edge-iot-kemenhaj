@@ -69,6 +69,12 @@ export function updateEmployee(employeeId, data) {
   });
 }
 
+export function deleteEmployee(employeeId) {
+  return request(`/employees/${encodeURIComponent(employeeId)}`, {
+    method: 'DELETE',
+  });
+}
+
 export function getAuditLogs(params) {
   return request(`/audit-logs${buildQuery(params)}`);
 }

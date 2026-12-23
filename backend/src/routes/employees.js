@@ -216,6 +216,63 @@ router.patch('/:employee_id', async (req, res, next) => {
   }
 });
 
+// DELETE /api/employees/:employee_id — hapus permanen pegawai tanpa riwayat
+router.delete('/:employee_id', async (req, res, next) => {
+  try {
+    const employeeId = req.params.employee_id;
+
+    const [existing] = await pool.execute(
+      'SELECT employee_id FROM employees WHERE employee_id = ?',
+      [employeeId]
+    );
+    if (existing.length === 0) {
+      return res.status(404).json({
+        status: 'ERROR',
+        error: { code: 'EMPLOYEE_NOT_FOUND', message: 'Pegawai tidak ditemukan' },
+      });
+    }
+
+    const [presensiRows] = await pool.execute(
+      'SELECT COUNT(*) AS total FROM attendance_logs WHERE employee_id = ?',
+      [employeeId]
+    );
+    const [auditRows] = await pool.execute(
+      'SELECT COUNT(*) AS total FROM audit_logs WHERE employee_id = ?',
+      [employeeId]
+    );
+
+    if (presensiRows[0].total > 0 || auditRows[0].total > 0) {
+      return res.status(409).json({
+        status: 'ERROR',
+        error: {
+          code: 'EMPLOYEE_HAS_HISTORY',
+          message:
+            'Pegawai sudah memiliki riwayat presensi/audit. Gunakan fitur Nonaktifkan sebagai gantinya.',
+        },
+      });
+    }
+
+    await pool.execute('DELETE FROM employees WHERE employee_id = ?', [employeeId]);
+
+    return res.json({
+      status: 'OK',
+      data: { employee_id: employeeId },
+    });
+  } catch (err) {
+    if (err.code === 'ER_ROW_IS_REFERENCED_2' || err.code === 'ER_ROW_IS_REFERENCED') {
+      return res.status(409).json({
+        status: 'ERROR',
+        error: {
+          code: 'EMPLOYEE_HAS_HISTORY',
+          message:
+            'Pegawai sudah memiliki riwayat presensi/audit. Gunakan fitur Nonaktifkan sebagai gantinya.',
+        },
+      });
+    }
+    return next(err);
+  }
+});
+
 // GET /api/employees
 router.get('/', async (req, res, next) => {
   try {
