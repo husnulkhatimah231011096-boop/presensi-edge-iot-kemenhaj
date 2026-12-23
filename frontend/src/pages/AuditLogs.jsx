@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
+  FileText,
   Filter,
   Loader2,
   RotateCcw,
@@ -13,8 +14,9 @@ import { getAuditLogs } from '../api/client';
 import Badge from '../components/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../components/Feedback';
 import Pagination from '../components/Pagination';
-import { formatDateTime } from '../utils/format';
+import { formatDate, formatDateTime } from '../utils/format';
 import { ambilSemuaData, buatKontenCsv, namaFileCsv, unduhCsv } from '../utils/csv';
+import { buatPdfLaporan, namaFilePdf } from '../utils/pdf';
 
 const FILTER_KOSONG = {
   start_date: '',
@@ -36,6 +38,7 @@ export default function AuditLogs() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [mengekspor, setMengekspor] = useState(false);
+  const [mengeksporPdf, setMengeksporPdf] = useState(false);
   const [notifikasi, setNotifikasi] = useState(null);
 
   const limit = 10;
@@ -86,7 +89,7 @@ export default function AuditLogs() {
   }, [notifikasi]);
 
   async function handleEkspor() {
-    if (mengekspor) return;
+    if (mengekspor || mengeksporPdf) return;
     setMengekspor(true);
     setNotifikasi(null);
 
@@ -135,6 +138,76 @@ export default function AuditLogs() {
     }
   }
 
+  function keteranganFilter(filter) {
+    const info = [];
+    if (filter.start_date || filter.end_date) {
+      const mulai = filter.start_date ? formatDate(filter.start_date) : 'awal';
+      const akhir = filter.end_date ? formatDate(filter.end_date) : 'terakhir';
+      info.push(`Periode: ${mulai} s.d. ${akhir}`);
+    }
+    if (filter.action_type) info.push(`Aksi: ${filter.action_type}`);
+    if (filter.search) info.push(`Pencarian: "${filter.search}"`);
+    return info;
+  }
+
+  async function handleEksporPdf() {
+    if (mengeksporPdf || mengekspor) return;
+    setMengeksporPdf(true);
+    setNotifikasi(null);
+
+    try {
+      const semuaData = await ambilSemuaData(getAuditLogs, applied);
+      if (semuaData.length === 0) {
+        setNotifikasi({ tipe: 'error', pesan: 'Tidak ada data log audit untuk diekspor.' });
+        return;
+      }
+
+      const kolom = [
+        'Waktu Audit',
+        'Event ID',
+        'ID Pegawai',
+        'Nama Pegawai',
+        'Admin/Petugas',
+        'Aksi',
+        'Tipe Presensi',
+        'Waktu Perangkat',
+        'Alasan',
+      ];
+      const baris = semuaData.map((log) => [
+        formatDateTime(log.created_at),
+        log.event_id || '-',
+        log.employee_id || '-',
+        log.full_name || '-',
+        log.admin_name || 'Admin Kemenhaj',
+        log.action_type || '-',
+        log.attendance_type || '-',
+        log.device_timestamp ? formatDateTime(log.device_timestamp) : '-',
+        log.reason || '-',
+      ]);
+
+      buatPdfLaporan({
+        judul: 'LAPORAN LOG AUDIT SISTEM PRESENSI',
+        subjudul: 'Kemenhaj Kota Parepare',
+        namaFile: namaFilePdf('log-audit-kemenhaj'),
+        infoFilter: keteranganFilter(applied),
+        kolom,
+        baris,
+        orientasi: 'landscape',
+      });
+      setNotifikasi({
+        tipe: 'sukses',
+        pesan: `Berhasil mengekspor ${semuaData.length} data log audit ke PDF.`,
+      });
+    } catch (err) {
+      setNotifikasi({
+        tipe: 'error',
+        pesan: err.message || 'Gagal mengekspor data log audit ke PDF',
+      });
+    } finally {
+      setMengeksporPdf(false);
+    }
+  }
+
   const daftar = data.data || [];
   const tidakAdaDataEkspor = loading || (data.total || 0) === 0;
 
@@ -150,20 +223,36 @@ export default function AuditLogs() {
             Riwayat penggunaan ADMIN_OVERRIDE beserta admin/petugas, alasan, dan waktu pencatatan
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleEkspor}
-          disabled={tidakAdaDataEkspor || mengekspor}
-          title={tidakAdaDataEkspor ? 'Tidak ada data untuk diekspor' : 'Ekspor data sesuai filter aktif'}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#B8973A] to-[#D4B45F] px-4 py-2.5 text-sm font-bold text-[#1A1A1A] shadow-sm shadow-[#B8973A]/25 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-        >
-          {mengekspor ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Download className="h-4 w-4" />
-          )}
-          {mengekspor ? 'Mengekspor...' : 'Ekspor CSV'}
-        </button>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <button
+            type="button"
+            onClick={handleEkspor}
+            disabled={tidakAdaDataEkspor || mengekspor || mengeksporPdf}
+            title={tidakAdaDataEkspor ? 'Tidak ada data untuk diekspor' : 'Ekspor CSV sesuai filter aktif'}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#B8973A] to-[#D4B45F] px-4 py-2.5 text-sm font-bold text-[#1A1A1A] shadow-sm shadow-[#B8973A]/25 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          >
+            {mengekspor ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            {mengekspor ? 'Mengekspor...' : 'Ekspor CSV'}
+          </button>
+          <button
+            type="button"
+            onClick={handleEksporPdf}
+            disabled={tidakAdaDataEkspor || mengeksporPdf || mengekspor}
+            title={tidakAdaDataEkspor ? 'Tidak ada data untuk diekspor' : 'Ekspor PDF sesuai filter aktif'}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#1A1A1A] px-4 py-2.5 text-sm font-bold text-white ring-1 ring-[#B8973A]/35 transition hover:bg-[#2E2E2E] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          >
+            {mengeksporPdf ? (
+              <Loader2 className="h-4 w-4 animate-spin text-[#D8BE7A]" />
+            ) : (
+              <FileText className="h-4 w-4 text-[#D8BE7A]" />
+            )}
+            {mengeksporPdf ? 'Menyiapkan PDF...' : 'Ekspor PDF'}
+          </button>
+        </div>
       </div>
 
       {notifikasi && (
