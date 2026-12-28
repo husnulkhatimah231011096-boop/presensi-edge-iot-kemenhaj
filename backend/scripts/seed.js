@@ -16,9 +16,10 @@ const dataPegawai = [
 ];
 
 // Pola transaksi presensi tersebar pada 7 hari terakhir (offset 0 = hari ini)
-// Format: [hariLalu, jam, menit, employee_id, tipe, metode, alasanOverride?, adminName?]
+// Format: [hariLalu, jam, menit, employee_id, tipe, metode, alasanOverride?, adminName?, delayMenit?, syncStatus?]
+// delayMenit = selisih waktu terima server terhadap waktu perangkat (untuk simulasi catch-up offline)
 const polaTransaksi = [
-  [0, 7, 42, 'EMP-001', 'MASUK', 'FINGERPRINT'],
+  [0, 7, 45, 'EMP-001', 'MASUK', 'FINGERPRINT', null, null, 27],
   [0, 7, 55, 'EMP-002', 'MASUK', 'FINGERPRINT'],
   [
     0,
@@ -41,11 +42,11 @@ const polaTransaksi = [
     'Sidik jari gagal terbaca 3x (kondisi kulit kering/mengelupas)',
     'Admin Kemenhaj',
   ],
-  [1, 7, 48, 'EMP-004', 'MASUK', 'FINGERPRINT'],
+  [1, 7, 48, 'EMP-004', 'MASUK', 'FINGERPRINT', null, null, 18],
   [1, 8, 1, 'EMP-005', 'MASUK', 'FINGERPRINT'],
   [1, 16, 5, 'EMP-004', 'PULANG', 'FINGERPRINT'],
   [1, 16, 20, 'EMP-005', 'PULANG', 'FINGERPRINT'],
-  [2, 7, 40, 'EMP-006', 'MASUK', 'FINGERPRINT'],
+  [2, 7, 40, 'EMP-006', 'MASUK', 'FINGERPRINT', null, null, 35],
   [2, 16, 4, 'EMP-006', 'PULANG', 'FINGERPRINT'],
   [3, 7, 50, 'EMP-009', 'MASUK', 'FINGERPRINT'],
   [
@@ -75,6 +76,9 @@ const polaTransaksi = [
   [5, 16, 14, 'EMP-003', 'PULANG', 'FINGERPRINT'],
   [6, 7, 52, 'EMP-001', 'MASUK', 'FINGERPRINT'],
   [6, 16, 6, 'EMP-001', 'PULANG', 'FINGERPRINT'],
+  // Simulasi transaksi antrean offline: belum tersinkron (PENDING) dan gagal sinkron (FAILED)
+  [0, 16, 25, 'EMP-005', 'PULANG', 'FINGERPRINT', null, null, 0, 'PENDING'],
+  [0, 16, 30, 'EMP-009', 'PULANG', 'FINGERPRINT', null, null, 0, 'FAILED'],
 ];
 
 function formatWaktu(date) {
@@ -86,11 +90,28 @@ function formatWaktu(date) {
 
 function buatTransaksiSeed() {
   return polaTransaksi.map(
-    ([hariLalu, jam, menit, employeeId, tipe, metode, alasan, namaAdmin], indeks) => {
+    (
+      [
+        hariLalu,
+        jam,
+        menit,
+        employeeId,
+        tipe,
+        metode,
+        alasan,
+        namaAdmin,
+        delayMenit = 0,
+        syncStatus = 'SYNCED',
+      ],
+      indeks
+    ) => {
       const waktu = new Date();
       waktu.setDate(waktu.getDate() - hariLalu);
       waktu.setHours(jam, menit, 0, 0);
       const timestamp = formatWaktu(waktu);
+
+      const diterima = new Date(waktu.getTime() + (delayMenit || 0) * 60000);
+      const waktuDiterima = formatWaktu(diterima);
 
       return {
         event_id: `SEED-EVT-${String(indeks + 1).padStart(2, '0')}`,
@@ -98,7 +119,8 @@ function buatTransaksiSeed() {
         attendance_type: tipe,
         auth_method: metode,
         device_timestamp: timestamp,
-        server_received_at: timestamp,
+        server_received_at: waktuDiterima,
+        sync_status: syncStatus,
         reason: alasan || null,
         admin_name: namaAdmin || (metode === 'ADMIN_OVERRIDE' ? 'Admin Perangkat (ESP32)' : null),
       };
@@ -129,7 +151,7 @@ async function jalankan() {
     t.auth_method,
     t.device_timestamp,
     t.server_received_at,
-    'SYNCED',
+    t.sync_status,
   ]);
 
   // Idempoten berdasarkan event_id seed: data lama diperbarui mengikuti tanggal hari ini

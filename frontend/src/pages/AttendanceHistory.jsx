@@ -30,6 +30,21 @@ const FILTER_KOSONG = {
 const INPUT_CLASS =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#1A1A1A] outline-none transition focus:border-[#B8973A] focus:ring-2 focus:ring-[#B8973A]/20';
 
+const TONE_SINKRONISASI = {
+  SYNCED: 'synced',
+  PENDING: 'pending',
+  FAILED: 'failed',
+};
+
+function hitungSelisihMenit(deviceTime, receivedTime) {
+  if (!deviceTime || !receivedTime) return null;
+  const device = new Date(String(deviceTime).replace(' ', 'T'));
+  const received = new Date(String(receivedTime).replace(' ', 'T'));
+  if (Number.isNaN(device.getTime()) || Number.isNaN(received.getTime())) return null;
+  const selisih = Math.round((received.getTime() - device.getTime()) / 60000);
+  return selisih > 2 ? selisih : null;
+}
+
 export default function AttendanceHistory() {
   const [form, setForm] = useState(FILTER_KOSONG);
   const [applied, setApplied] = useState(FILTER_KOSONG);
@@ -427,44 +442,65 @@ export default function AttendanceHistory() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {daftar.map((log) => (
-                  <tr key={log.event_id} className="transition hover:bg-[#B8973A]/5">
-                    <td className="whitespace-nowrap px-4 py-3 text-slate-600">
-                      <p>{formatDateTime(log.device_timestamp)}</p>
-                      <p
-                        className="mt-0.5 font-mono text-[11px] text-slate-400"
-                        title={log.event_id}
-                      >
-                        {log.event_id}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-[#1A1A1A]">{log.full_name}</p>
-                      <p className="text-xs text-slate-500">{log.employee_id}</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge tone={log.employment_status === 'ASN' ? 'asn' : 'nonAsn'}>
-                        {log.employment_status === 'ASN' ? 'ASN' : 'Non-ASN'}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge tone={log.attendance_type === 'MASUK' ? 'masuk' : 'pulang'}>
-                        {log.attendance_type}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge tone={log.auth_method === 'FINGERPRINT' ? 'fingerprint' : 'admin'}>
-                        {log.auth_method}
-                      </Badge>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-slate-600">
-                      {formatDateTime(log.server_received_at)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge tone="synced">{log.sync_status}</Badge>
-                    </td>
-                  </tr>
-                ))}
+                {daftar.map((log) => {
+                  const selisihMenit = hitungSelisihMenit(
+                    log.device_timestamp,
+                    log.server_received_at
+                  );
+                  return (
+                    <tr key={log.event_id} className="transition hover:bg-[#B8973A]/5">
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                        <p>{formatDateTime(log.device_timestamp)}</p>
+                        <p
+                          className="mt-0.5 font-mono text-[11px] text-slate-400"
+                          title={log.event_id}
+                        >
+                          {log.event_id}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-[#1A1A1A]">{log.full_name}</p>
+                        <p className="text-xs text-slate-500">{log.employee_id}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge tone={log.employment_status === 'ASN' ? 'asn' : 'nonAsn'}>
+                          {log.employment_status === 'ASN' ? 'ASN' : 'Non-ASN'}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge tone={log.attendance_type === 'MASUK' ? 'masuk' : 'pulang'}>
+                          {log.attendance_type}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge tone={log.auth_method === 'FINGERPRINT' ? 'fingerprint' : 'admin'}>
+                          {log.auth_method}
+                        </Badge>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                        {log.sync_status === 'PENDING' ? (
+                          <p className="text-xs font-medium italic text-amber-700">
+                            Menunggu sinkronisasi
+                          </p>
+                        ) : (
+                          <>
+                            <p>{formatDateTime(log.server_received_at)}</p>
+                            {selisihMenit !== null && (
+                              <span className="mt-1 inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-800 ring-1 ring-inset ring-amber-600/30">
+                                +{selisihMenit} mnt
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge tone={TONE_SINKRONISASI[log.sync_status] || 'neutral'}>
+                          {log.sync_status}
+                        </Badge>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

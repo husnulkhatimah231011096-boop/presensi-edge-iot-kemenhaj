@@ -21,6 +21,20 @@ async function jalankanMigrasi(connection, dbName) {
     "UPDATE audit_logs SET admin_name = 'Admin Kemenhaj' WHERE admin_name IS NULL OR TRIM(admin_name) = ''"
   );
 
+  // Perluas status sinkronisasi agar mendukung simulasi antrean offline (PENDING/FAILED)
+  const [kolomStatus] = await connection.query(
+    `SELECT COLUMN_TYPE
+     FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'attendance_logs' AND COLUMN_NAME = 'sync_status'`,
+    [dbName]
+  );
+  const tipeStatus = kolomStatus[0]?.COLUMN_TYPE || '';
+  if (!tipeStatus.includes("'PENDING'") || !tipeStatus.includes("'FAILED'")) {
+    await connection.query(
+      "ALTER TABLE attendance_logs MODIFY COLUMN sync_status ENUM('SYNCED', 'PENDING', 'FAILED') NOT NULL DEFAULT 'SYNCED'"
+    );
+  }
+
   return kolomDitambahkan;
 }
 

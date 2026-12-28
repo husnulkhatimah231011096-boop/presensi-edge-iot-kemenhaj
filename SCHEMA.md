@@ -16,7 +16,7 @@ CREATE TABLE attendance_logs (
     auth_method ENUM('FINGERPRINT', 'ADMIN_OVERRIDE') NOT NULL DEFAULT 'FINGERPRINT',
     device_timestamp DATETIME NOT NULL,
     server_received_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    sync_status ENUM('SYNCED') NOT NULL DEFAULT 'SYNCED',
+    sync_status ENUM('SYNCED', 'PENDING', 'FAILED') NOT NULL DEFAULT 'SYNCED',
     FOREIGN KEY (employee_id) REFERENCES employees(employee_id)
 );
 

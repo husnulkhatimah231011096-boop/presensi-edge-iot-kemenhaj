@@ -179,13 +179,13 @@ export default function Dashboard() {
     });
     // Fallback realistis bila data seed/backend belum tersedia
     if (logMingguan.length === 0) {
-      return { SYNCED: 21, PENDING: 0, FAILED: 0 };
+      return { SYNCED: 21, PENDING: 1, FAILED: 1 };
     }
     return hitung;
   }, [logMingguan]);
 
   const totalTransaksiHariIni =
-    data.today.total || logHariIni.length || (logMingguan.length === 0 ? 5 : 0);
+    data.today.total || logHariIni.length || (logMingguan.length === 0 ? 7 : 0);
 
   const dataKomposisi = [
     { name: 'ASN', value: jumlahAsn, color: WARNA_GRAFIS.emas },

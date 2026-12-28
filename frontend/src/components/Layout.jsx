@@ -316,6 +316,13 @@ export default function Layout() {
             </div>
 
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <span
+                title="Tampilan prototype sudut pandang Admin TU"
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#B8973A]/70 bg-[#1A1A1A] px-2.5 py-1 text-[10px] font-semibold text-[#D8BE7A] shadow-sm sm:text-[11px]"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#B8973A]" />
+                Mode: Admin TU
+              </span>
               <ServerStatus />
               <RealtimeClock />
             </div>

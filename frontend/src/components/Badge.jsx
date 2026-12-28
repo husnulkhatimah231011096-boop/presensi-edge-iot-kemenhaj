@@ -9,6 +9,8 @@ const TONE = {
   masuk: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
   pulang: 'bg-[#1A1A1A]/5 text-[#1A1A1A] ring-[#1A1A1A]/15',
   synced: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+  pending: 'bg-amber-50 text-amber-800 ring-amber-600/30',
+  failed: 'bg-rose-50 text-rose-700 ring-rose-600/30',
 };
 
 export default function Badge({ tone = 'neutral', children }) {
