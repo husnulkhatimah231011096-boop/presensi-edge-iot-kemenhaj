@@ -182,8 +182,8 @@ router.get('/', async (req, res, next) => {
 
     if (search) {
       const pola = `%${String(search).trim()}%`;
-      where.push('(e.full_name LIKE ? OR a.employee_id LIKE ?)');
-      params.push(pola, pola);
+      where.push('(e.full_name LIKE ? OR a.employee_id LIKE ? OR a.event_id LIKE ?)');
+      params.push(pola, pola, pola);
     }
 
     const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';

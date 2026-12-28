@@ -370,14 +370,14 @@ export default function AttendanceHistory() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700" htmlFor="search">
-              Cari Pegawai
+              Cari Pegawai / Event ID
             </label>
             <input
               id="search"
               type="text"
               value={form.search}
               onChange={(e) => ubahField('search', e.target.value)}
-              placeholder="Nama atau ID pegawai"
+              placeholder="Nama, ID pegawai, atau event ID"
               className={INPUT_CLASS}
             />
           </div>
@@ -430,7 +430,13 @@ export default function AttendanceHistory() {
                 {daftar.map((log) => (
                   <tr key={log.event_id} className="transition hover:bg-[#B8973A]/5">
                     <td className="whitespace-nowrap px-4 py-3 text-slate-600">
-                      {formatDateTime(log.device_timestamp)}
+                      <p>{formatDateTime(log.device_timestamp)}</p>
+                      <p
+                        className="mt-0.5 font-mono text-[11px] text-slate-400"
+                        title={log.event_id}
+                      >
+                        {log.event_id}
+                      </p>
                     </td>
                     <td className="px-4 py-3">
                       <p className="font-semibold text-[#1A1A1A]">{log.full_name}</p>

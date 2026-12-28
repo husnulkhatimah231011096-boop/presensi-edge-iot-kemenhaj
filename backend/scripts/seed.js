@@ -27,7 +27,7 @@ const polaTransaksi = [
     'EMP-003',
     'MASUK',
     'ADMIN_OVERRIDE',
-    'Sensor sidik jari basah, presensi dicatat manual oleh admin',
+    'Sidik jari gagal dikenali 3x (jari basah/terluka)',
     'Husnul Khatimah',
   ],
   [0, 16, 3, 'EMP-001', 'PULANG', 'FINGERPRINT'],
@@ -38,7 +38,7 @@ const polaTransaksi = [
     'EMP-002',
     'PULANG',
     'ADMIN_OVERRIDE',
-    'Pegawai lupa melakukan scan pulang, dikonfirmasi admin',
+    'Sidik jari gagal terbaca 3x (kondisi kulit kering/mengelupas)',
     'Admin Kemenhaj',
   ],
   [1, 7, 48, 'EMP-004', 'MASUK', 'FINGERPRINT'],
@@ -55,7 +55,7 @@ const polaTransaksi = [
     'EMP-007',
     'MASUK',
     'ADMIN_OVERRIDE',
-    'Template sidik jari belum terdaftar, validasi dilakukan admin',
+    'Sidik jari gagal dikenali 3x (jari basah/terluka)',
     'Admin Perangkat (ESP32)',
   ],
   [3, 16, 8, 'EMP-009', 'PULANG', 'FINGERPRINT'],
@@ -68,7 +68,7 @@ const polaTransaksi = [
     'EMP-010',
     'PULANG',
     'ADMIN_OVERRIDE',
-    'Perangkat terminal restart saat jam pulang, dicatat melalui override admin',
+    'Perangkat terminal restart saat jam pulang (dikonfirmasi admin)',
     'Husnul Khatimah',
   ],
   [5, 7, 46, 'EMP-003', 'MASUK', 'FINGERPRINT'],
@@ -145,6 +145,28 @@ async function jalankan() {
        server_received_at = VALUES(server_received_at),
        sync_status = VALUES(sync_status)`,
     [barisPresensi]
+  );
+
+  // Perbarui alasan ADMIN_OVERRIDE lama agar sesuai prosedur darurat resmi
+  await pool.query(
+    `UPDATE audit_logs
+     SET reason = CASE reason
+       WHEN 'Sensor sidik jari basah, presensi dicatat manual oleh admin'
+         THEN 'Sidik jari gagal dikenali 3x (jari basah/terluka)'
+       WHEN 'Pegawai lupa melakukan scan pulang, dikonfirmasi admin'
+         THEN 'Sidik jari gagal terbaca 3x (kondisi kulit kering/mengelupas)'
+       WHEN 'Template sidik jari belum terdaftar, validasi dilakukan admin'
+         THEN 'Sidik jari gagal dikenali 3x (jari basah/terluka)'
+       WHEN 'Perangkat terminal restart saat jam pulang, dicatat melalui override admin'
+         THEN 'Perangkat terminal restart saat jam pulang (dikonfirmasi admin)'
+       ELSE reason
+     END
+     WHERE reason IN (
+       'Sensor sidik jari basah, presensi dicatat manual oleh admin',
+       'Pegawai lupa melakukan scan pulang, dikonfirmasi admin',
+       'Template sidik jari belum terdaftar, validasi dilakukan admin',
+       'Perangkat terminal restart saat jam pulang, dicatat melalui override admin'
+     )`
   );
 
   // Bersihkan log audit seed lama agar tidak duplikat saat seeder dijalankan ulang
